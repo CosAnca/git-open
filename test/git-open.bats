@@ -167,6 +167,13 @@ setup() {
   assert_output "https://github.com/paulirish/git-open/commit/${sha}"
 }
 
+@test "gh: git open --file" {
+  git remote set-url origin "git@github.com:paulirish/git-open.git"
+  git checkout -B "master"
+  run ../git-open "--file" "readme.txt"
+  assert_output "https://github.com/paulirish/git-open/tree/master/readme.txt"
+}
+
 @test "gh: git open --suffix anySuffix" {
   run ../git-open "--suffix" "anySuffix"
   assert_output "https://github.com/paulirish/git-open/anySuffix"
@@ -578,6 +585,64 @@ setup() {
   git checkout -B "bugfix-36"
   run ../git-open "--issue"
   assert_output "https://gitopen.visualstudio.com/Project/_workitems?id=36"
+}
+
+##
+## Azure DevOps (dev.azure.com)
+##
+
+@test "azure: ssh url" {
+  git remote set-url origin "git@ssh.dev.azure.com:v3/crossriverbank/Cos/olb"
+  git checkout -B "master"
+  run ../git-open
+  assert_output "https://dev.azure.com/crossriverbank/Cos/_git/olb"
+}
+
+@test "azure: ssh url preserves encoded project name" {
+  git remote set-url origin "git@ssh.dev.azure.com:v3/crossriverbank/Digital%20Banking/digital-banking-olb-backend"
+  git checkout -B "master"
+  run ../git-open
+  assert_output "https://dev.azure.com/crossriverbank/Digital%20Banking/_git/digital-banking-olb-backend"
+}
+
+@test "azure: branch" {
+  git remote set-url origin "git@ssh.dev.azure.com:v3/crossriverbank/Cos/olb"
+  git checkout -B "mybranch"
+  run ../git-open
+  assert_output "https://dev.azure.com/crossriverbank/Cos/_git/olb?version=GBmybranch"
+}
+
+@test "azure: branch with slash is url-encoded" {
+  git remote set-url origin "git@ssh.dev.azure.com:v3/crossriverbank/Cos/olb"
+  git checkout -B "feature/foo"
+  run ../git-open
+  assert_output "https://dev.azure.com/crossriverbank/Cos/_git/olb?version=GBfeature%2Ffoo"
+}
+
+@test "azure: commit" {
+  git remote set-url origin "git@ssh.dev.azure.com:v3/crossriverbank/Cos/olb"
+  git checkout -B "mybranch"
+  sha=$(git rev-parse HEAD)
+  run ../git-open "--commit"
+  assert_output "https://dev.azure.com/crossriverbank/Cos/_git/olb/commit/${sha}"
+}
+
+@test "azure: file" {
+  git remote set-url origin "git@ssh.dev.azure.com:v3/crossriverbank/Cos/olb"
+  git checkout -B "mybranch"
+  run ../git-open "--file" "readme.txt"
+  assert_output "https://dev.azure.com/crossriverbank/Cos/_git/olb?path=%2Freadme.txt&version=GBmybranch"
+}
+
+@test "azure: file in subdirectory" {
+  git remote set-url origin "git@ssh.dev.azure.com:v3/crossriverbank/Cos/olb"
+  mkdir -p src
+  echo "x" > src/index.ts
+  git add src/index.ts
+  git commit -q -m "add src"
+  git checkout -B "mybranch"
+  run ../git-open "--file" "src/index.ts"
+  assert_output "https://dev.azure.com/crossriverbank/Cos/_git/olb?path=%2Fsrc%2Findex.ts&version=GBmybranch"
 }
 
 ##
